@@ -15,7 +15,7 @@ Offene Punkte sind mit **TODO** markiert.
 | Primäre Kategorie | News |
 | Sekundäre Kategorie | Productivity |
 | Altersfreigabe | 4+ (keine eigenen Inhalte; Feeds werden vom Nutzer gewählt). Im Fragebogen „Unrestricted Web Access“ mit **Nein** beantworten, da nur Feed-Inhalte angezeigt und Links im Browser geöffnet werden. |
-| Copyright | 2026 Simon Martinelli, Martinelli GmbH |
+| Copyright | 2027 Simon Martinelli, Martinelli GmbH |
 | App-Name (max. 30 Zeichen) | `Feedlet – RSS Reader` (unter dem Icon: „Feedlet“) |
 | Kontakt | simon@martinelli.ch |
 | Anbieter (EU-Trader-Status) | Martinelli GmbH, Tulpenweg 1, 2575 Täuffelen, Switzerland, simon@martinelli.ch, +41 32 544 88 88 |
