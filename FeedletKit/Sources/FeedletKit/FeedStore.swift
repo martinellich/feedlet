@@ -4,6 +4,13 @@ import Observation
 import AppKit
 #endif
 
+/// Sends the library's changes to the Reader's other devices and brings theirs (UC-008).
+@MainActor
+protocol LibrarySynchronizer: AnyObject {
+    func ledgerChanged()
+    func refreshRequested()
+}
+
 /// Holds all feeds and articles, persists them as JSON in Application Support, and refreshes feeds.
 @MainActor
 @Observable
@@ -12,6 +19,11 @@ public final class FeedStore {
     public private(set) var articles: [Article] = []
     public private(set) var isRefreshing = false
     public var isAddingFeed = false
+
+    /// What is synchronized with the Reader's other devices (UC-008). Kept up to date also without iCloud.
+    @ObservationIgnored private(set) var ledger = SyncLedger()
+    /// Told when the ledger holds something to send, and when the Reader refreshes.
+    @ObservationIgnored weak var synchronizer: (any LibrarySynchronizer)?
 
     @ObservationIgnored private let fileURL: URL
     @ObservationIgnored private var saveTask: Task<Void, Never>?
@@ -110,6 +122,7 @@ public final class FeedStore {
     public func setRead(_ read: Bool, articleID: Article.ID) {
         guard let i = articles.firstIndex(where: { $0.id == articleID }), articles[i].isRead != read else { return }
         articles[i].isRead = read
+        if let feed = feed(withID: articles[i].feedID) { ledger.read(articles[i], ofFeed: feed.url) }
         // UC-004 BR-008: saved like any read change; on failure it stays read for the next save.
         scheduleSave()
     }
@@ -124,6 +137,7 @@ public final class FeedStore {
     public func toggleStar(_ articleID: Article.ID) {
         guard let i = articles.firstIndex(where: { $0.id == articleID }) else { return }
         articles[i].isStarred.toggle()
+        if let feed = feed(withID: articles[i].feedID) { ledger.starred(articles[i], ofFeed: feed.url) }
         scheduleSave()
     }
 
@@ -134,8 +148,10 @@ public final class FeedStore {
         let ids = Set(articles(in: selection).filter { !$0.isRead }.map(\.id))
         // UC-005 A3: a list without unread articles leaves the library unchanged.
         guard !ids.isEmpty else { return [] }
+        let urls = feedURLs()
         for i in articles.indices where ids.contains(articles[i].id) {
             articles[i].isRead = true
+            if let url = urls[articles[i].feedID] { ledger.read(articles[i], ofFeed: url) }
         }
         scheduleSave()
         return ids
@@ -182,7 +198,9 @@ public final class FeedStore {
             url: feedURL,
             siteURL: parsed.siteURL
         )
+        let previousLedger = ledger
         feeds.append(feed)
+        ledger.subscribed(to: feed)
         sortFeeds()
         // UC-001 BR-006: the first articles follow the refresh rules; new articles are unread, not starred.
         merge(parsed.items, into: feed.id)
@@ -192,15 +210,19 @@ public final class FeedStore {
             // UC-001 BR-008: a subscription that cannot be saved is not added.
             feeds.removeAll { $0.id == feed.id }
             articles.removeAll { $0.feedID == feed.id }
+            ledger = previousLedger
             print("Failed to save library: \(error)")
             throw FeedError.saveFailed
         }
+        synchronizer?.ledgerChanged()
     }
 
     /// Removes a feed with its articles and saves the library; restores both when the save fails.
     public func removeFeed(id: UUID) throws {
         let previousFeeds = feeds
         let previousArticles = articles
+        let previousLedger = ledger
+        if let feed = feed(withID: id) { ledger.unsubscribed(from: feed) }
         feeds.removeAll { $0.id == id }
         // UC-002 BR-001: every article leaves with its feed, read and starred ones included.
         articles.removeAll { $0.feedID == id }
@@ -210,9 +232,11 @@ public final class FeedStore {
             // UC-002 BR-002: an unsubscribe that cannot be saved is undone, states included.
             feeds = previousFeeds
             articles = previousArticles
+            ledger = previousLedger
             print("Failed to save library: \(error)")
             throw FeedError.unsubscribeFailed
         }
+        synchronizer?.ledgerChanged()
     }
 
     /// Imports the feeds of an OPML file that are not subscribed yet and saves the library; returns the
@@ -235,7 +259,9 @@ public final class FeedStore {
         // UC-006 A2: nothing new leaves the library unchanged.
         guard !imported.isEmpty else { return 0 }
 
+        let previousLedger = ledger
         feeds.append(contentsOf: imported)
+        for feed in imported { ledger.subscribed(to: feed) }
         // UC-006 BR-004: imported feeds take the subscription order.
         sortFeeds()
         do {
@@ -244,9 +270,11 @@ public final class FeedStore {
             // UC-006 BR-006: an import that cannot be saved adds no feed.
             let ids = Set(imported.map(\.id))
             feeds.removeAll { ids.contains($0.id) }
+            ledger = previousLedger
             print("Failed to save library: \(error)")
             throw FeedError.importFailed
         }
+        synchronizer?.ledgerChanged()
         return imported.count
     }
 
@@ -272,6 +300,8 @@ public final class FeedStore {
             if requestedByImport { refreshPending = true }
             return
         }
+        // UC-008 BR-006: a refresh also asks iCloud for changes, also when no feed is subscribed here yet.
+        synchronizer?.refreshRequested()
         // UC-003 A6: a library without feeds has nothing to refresh.
         guard !feeds.isEmpty else { return }
         isRefreshing = true
@@ -301,9 +331,11 @@ public final class FeedStore {
         }
         // UC-003 BR-012: an unsaved refresh stays in the library and goes out with the next save, silently.
         save()
+        // Expired articles are forgotten in iCloud too.
+        synchronizer?.ledgerChanged()
     }
 
-    private func apply(_ result: Result<FetchResult, Error>, toFeed id: UUID) {
+    func apply(_ result: Result<FetchResult, Error>, toFeed id: UUID) {
         // UC-003 A4: the result of a feed unsubscribed during the refresh is discarded.
         guard let i = feeds.firstIndex(where: { $0.id == id }) else { return }
         switch result {
@@ -330,8 +362,14 @@ public final class FeedStore {
     // UC-005 BR-003: a starred article never expires.
     private func removeExpiredArticles(ofFeed id: UUID, keeping current: Set<Article.ID>) {
         let cutoff = Date.now.addingTimeInterval(-Self.retention)
-        articles.removeAll {
+        let expired = articles.filter {
             $0.feedID == id && $0.isRead && !$0.isStarred && $0.fetched < cutoff && !current.contains($0.id)
+        }
+        guard !expired.isEmpty else { return }
+        let ids = Set(expired.map(\.id))
+        articles.removeAll { ids.contains($0.id) }
+        if let url = feed(withID: id)?.url {
+            ledger.removeArticles(named: expired.map { SyncState.name(article: $0.key, feed: url) })
         }
     }
 
@@ -372,11 +410,12 @@ public final class FeedStore {
         var index = Dictionary(articles.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
         var seen = Set<Article.ID>()
         let now = Date.now
+        let feedURL = feed(withID: feedID)?.url
 
         for item in items {
             // UC-003 BR-004: identified by guid, else link, else title; skipped without any, taken once.
             guard let key = item.guid ?? item.link?.absoluteString ?? item.title else { continue }
-            let id = "\(feedID.uuidString)|\(key)"
+            let id = Article.id(feedID: feedID, key: key)
             guard seen.insert(id).inserted else { continue }
 
             // UC-003 BR-006: content is the full content, else the summary; snippet prefers the summary.
@@ -396,10 +435,16 @@ public final class FeedStore {
                 articles[i].published = item.date ?? articles[i].published
             } else {
                 index[id] = articles.count
-                articles.append(Article(
+                var article = Article(
                     id: id, feedID: feedID, title: title, link: item.link, author: item.author,
                     contentHTML: html, snippet: snippet, published: item.date, fetched: now
-                ))
+                )
+                // UC-008 BR-007: an article already read or starred on another device arrives that way.
+                if let feedURL, let state = ledger.articles[SyncState.name(article: key, feed: feedURL)] {
+                    article.isRead = state.isRead
+                    article.isStarred = state.isStarred
+                }
+                articles.append(article)
             }
         }
         return seen
@@ -410,11 +455,82 @@ public final class FeedStore {
         feeds.sort { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
     }
 
+    private func feedURLs() -> [UUID: URL] {
+        Dictionary(feeds.map { ($0.id, $0.url) }, uniquingKeysWith: { first, _ in first })
+    }
+
+    // MARK: - Synchronization (UC-008)
+
+    /// Takes over what other devices changed: states by their shared name, and names deleted in iCloud.
+    /// Returns whether the library is saved, so that iCloud may regard the changes as received.
+    @discardableResult
+    func apply(_ states: [String: SyncState], deleted: [String] = []) -> Bool {
+        for (name, state) in states { ledger.merge(state, named: name) }
+        for name in deleted { ledger.deletedRemotely(name) }
+
+        // UC-008 BR-005: a feed unsubscribed on another device leaves with its articles.
+        let removed = Set(feeds.filter { ledger.subscriptions[SyncState.name(feed: $0.url)]?.isSubscribed == false }.map(\.id))
+        if !removed.isEmpty {
+            feeds.removeAll { removed.contains($0.id) }
+            articles.removeAll { removed.contains($0.feedID) }
+        }
+
+        let subscribed = Set(feeds.map(\.url))
+        let added = states.keys.compactMap { ledger.subscriptions[$0] }.filter {
+            $0.isSubscribed && !subscribed.contains($0.url)
+        }
+        if !added.isEmpty {
+            feeds.append(contentsOf: added.map { Feed(title: $0.title, url: $0.url, siteURL: $0.siteURL) })
+            sortFeeds()
+        }
+
+        if states.values.contains(where: { if case .article = $0 { true } else { false } }) {
+            let urls = feedURLs()
+            for i in articles.indices {
+                guard let url = urls[articles[i].feedID] else { continue }
+                let name = SyncState.name(article: articles[i].key, feed: url)
+                guard states[name] != nil, let state = ledger.articles[name] else { continue }
+                if articles[i].isRead != state.isRead { articles[i].isRead = state.isRead }
+                if articles[i].isStarred != state.isStarred { articles[i].isStarred = state.isStarred }
+            }
+        }
+
+        hasUnsavedChanges = true
+        save()
+        if !added.isEmpty { refreshSoon() }
+        return !hasUnsavedChanges
+    }
+
+    /// Loads the articles of feeds that came from another device.
+    // UC-003 BR-001: not while the app is in the background on iPhone and iPad; then when it returns.
+    private func refreshSoon() {
+        if scheduleTask == nil {
+            nextScheduledRefresh = nil
+        } else {
+            Task { await refreshAll(requestedByImport: true) }
+        }
+    }
+
+    /// Changes the ledger's record of what iCloud has; saved with the library.
+    func updateLedger(_ body: (inout SyncLedger) -> Void) {
+        body(&ledger)
+        hasUnsavedChanges = true
+        scheduleSave(notify: false)
+    }
+
+    /// The Reader left the iCloud account: the library stays, but no longer knows the account's history.
+    // UC-008 BR-008: unsubscribes made with one account do not reach the next one.
+    func forgetAccount() {
+        updateLedger { $0.adopt(feeds: feeds, articles: articles) }
+    }
+
     // MARK: - Persistence
 
     private struct Library: Codable {
         var feeds: [Feed]
         var articles: [Article]
+        /// Missing in a library from before version 1.1.
+        var sync: SyncLedger?
     }
 
     private func load() {
@@ -423,6 +539,11 @@ public final class FeedStore {
             let library = try JSONDecoder().decode(Library.self, from: data)
             feeds = library.feeds
             articles = library.articles
+            if let sync = library.sync {
+                ledger = sync
+            } else {
+                ledger.adopt(feeds: feeds, articles: articles)
+            }
         } catch {
             // Keep the unreadable file around instead of overwriting it on the next save.
             let backup = fileURL.deletingPathExtension().appendingPathExtension("corrupt.json")
@@ -440,6 +561,12 @@ public final class FeedStore {
         }
     }
 
+    /// Saves pending changes; returns whether the library file is up to date.
+    func saveIfNeeded() -> Bool {
+        if hasUnsavedChanges { save() }
+        return !hasUnsavedChanges
+    }
+
     /// Writes the library and reports a failure, for callers that must undo their change.
     private func persist() throws {
         saveTask?.cancel()
@@ -447,15 +574,16 @@ public final class FeedStore {
         try FileManager.default.createDirectory(
             at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true
         )
-        let data = try JSONEncoder().encode(Library(feeds: feeds, articles: articles))
+        let data = try JSONEncoder().encode(Library(feeds: feeds, articles: articles, sync: ledger))
         try data.write(to: fileURL, options: .atomic)
         hasUnsavedChanges = false
     }
 
     /// Coalesces frequent changes (e.g. marking articles read while browsing) into one write.
     // UC-005 BR-002: read and starred changes are saved at most 2 seconds after the last one.
-    private func scheduleSave() {
+    private func scheduleSave(notify: Bool = true) {
         hasUnsavedChanges = true
+        if notify { synchronizer?.ledgerChanged() }
         saveTask?.cancel()
         saveTask = Task {
             try? await Task.sleep(for: .seconds(2))

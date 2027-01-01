@@ -11,6 +11,7 @@ A small native RSS/Atom reader for macOS, iPhone and iPad, written in Swift and 
 - Read/unread and starred state, unread badges, mark all as read
 - Refreshes on launch and every 30 minutes, using conditional GET (`ETag` / `Last-Modified`)
 - OPML import/export (File menu on macOS, ⋯ menu in the sidebar on iOS); folders are flattened on import
+- iCloud sync of subscriptions, read and starred state between iPhone, iPad and Mac
 - Articles render with JavaScript disabled; links open in your default browser
 - iOS: pull to refresh, swipe right to toggle read, swipe left to star, long-press for more, share sheet
 - Library stored as JSON in the app's sandbox container, under
@@ -40,6 +41,8 @@ cd FeedletKit && swift test              # core tests, no Xcode project needed
 
 The project is signed with the Martinelli GmbH team (`W6QA33J4VC`). To build your own copy, choose your
 team under *Signing & Capabilities* and change the bundle identifier (`ch.martinelli.feedlet`) to one you own.
+The iCloud container is named after it (`iCloud.<bundle identifier>`). See [docs/icloud-sync.md](docs/icloud-sync.md)
+for the iCloud setup and how to test the sync.
 
 The Mac app is sandboxed (outgoing network connections and user-selected files only).
 
@@ -74,6 +77,8 @@ FeedletKit/              Local Swift package with the platform-independent core
     FeedParser.swift       XMLParser-based RSS/Atom parser, date parsing
     FeedFetcher.swift      HTTP fetching, conditional GET, feed discovery
     FeedStore.swift        Observable state, merging, persistence
+    SyncLedger.swift       What is synchronized, and the rules for conflicts
+    CloudSync.swift        iCloud transport (CloudKit, CKSyncEngine)
     OPML.swift             OPML import/export
     HTMLText.swift         Tag stripping and escaping helpers
   Tests/FeedletKitTests/
@@ -86,4 +91,4 @@ Scripts/
 ## Ideas for next steps
 
 Folders, search, JSON Feed support, full-text extraction for excerpt-only feeds,
-iCloud or Feedbin/Feedly sync, notifications for new articles.
+Feedbin/Feedly sync, notifications for new articles.

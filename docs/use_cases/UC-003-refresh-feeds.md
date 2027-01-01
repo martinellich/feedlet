@@ -20,7 +20,7 @@ _None — an empty library and a refresh that is already running are handled whe
 2. System shows that a refresh is running.
 3. System requests every subscribed feed from its Feed Publisher at the same time, stating which version of the feed it already has; steps 4 to 7 follow for each feed as its answer arrives.
 4. Feed Publisher returns the current feed.
-5. System adds new articles as unread and updates the title, link, author, content, snippet, and publication date of articles it already has.
+5. System adds new articles as unread (BR-007) and updates the title, link, author, content, snippet, and publication date of articles it already has.
 6. System records the feed's version and website and clears an earlier error of the feed.
 7. System removes the feed's expired articles (BR-008).
 8. Once every feed is handled, System saves the library and shows that the refresh has finished.
@@ -132,7 +132,7 @@ The content shown is the item's full content, otherwise its summary. The snippet
 
 ### BR-007: State Survives Updates
 
-Updating an existing article never changes whether it is read or starred. Its publication date is kept when the feed no longer provides one.
+Updating an existing article never changes whether it is read or starred. Its publication date is kept when the feed no longer provides one. A new article that was already read or starred on another device is added in that state (UC-008 BR-007).
 
 ### BR-008: Article Retention
 

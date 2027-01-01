@@ -13,7 +13,8 @@ Anleitung, um Feedlet (iOS + macOS, Multiplatform-Target) im App Store zu veröf
 |---|---|
 | Team | Erledigt: W6QA33J4VC (Martinelli GmbH) |
 | Bundle ID | Erledigt: `ch.martinelli.feedlet` (Tests: `ch.martinelli.feedlet.tests`). Nach dem ersten Upload nicht mehr änderbar. |
-| Version | Erledigt: `1.0`. Die Build-Nummer setzt `Scripts/release.sh` aus der Anzahl der Git-Commits. |
+| iCloud | Schema vor dem ersten Release mit Sync auf Production übertragen, siehe [icloud-sync.md](icloud-sync.md) |
+| Version | Erledigt: `1.1`. Die Build-Nummer setzt `Scripts/release.sh` aus der Anzahl der Git-Commits. |
 | Privacy Manifest | Erledigt: `App/PrivacyInfo.xcprivacy` (kein Tracking, keine Daten, keine Required-Reason-APIs). Anpassen, falls z. B. `UserDefaults` oder Dateizeitstempel dazukommen. |
 | Export Compliance | Erledigt: `INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO` |
 | `NSAllowsArbitraryLoads` | Bleibt `true`. Die Begründung für das Review steht in [app-store-metadata.md](app-store-metadata.md). |
