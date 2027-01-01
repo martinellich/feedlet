@@ -1,13 +1,18 @@
-# Feedlet 1.0: offene Punkte bis zur Veröffentlichung
+# Feedlet: offene Punkte bis zur Veröffentlichung
 
-Stand: 18. Dezember 2026
+Stand: 1. Januar 2027
 
-## Review und Veröffentlichung
+## Version 1.1
 
-- iOS 1.0 und macOS 1.0 (Build 30) sind seit 18. Dezember 2026 eingereicht: „Waiting for Review“. Das Review dauert meist 1–3 Tage; Apple meldet sich per E-Mail.
-- Nach der Freigabe in App Store Connect beide Versionen manuell veröffentlichen („Release This Version“).
+- iOS 1.1 und macOS 1.1 (Build 35) sind seit 1. Januar 2027 eingereicht: „Waiting for Review“. Apple meldet sich per E-Mail.
+- Nach der Freigabe erscheinen beide Versionen automatisch („Automatically release this version“).
+- CloudKit-Schema auf Production und Datenschutzerklärung auf der Website: erledigt am 1. Januar 2027.
 
-## Erledigt
+## Version 1.0
+
+iOS 1.0 und macOS 1.0 (Build 30) sind im App Store.
+
+### Erledigt
 
 - Team umbenannt in Martinelli GmbH, Adresse Täuffelen, D-U-N-S im Developer-Konto korrekt
 - EU-Händlerstatus (Digital Services Act) erfasst
