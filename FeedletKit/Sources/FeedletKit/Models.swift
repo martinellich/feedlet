@@ -30,6 +30,14 @@ public struct Article: Identifiable, Codable, Hashable, Sendable {
     public var isStarred: Bool = false
 
     public var sortDate: Date { published ?? fetched }
+
+    /// The article's identity within its feed (UC-003 BR-004), without the feed id that only this device knows.
+    var key: String {
+        let prefix = Self.id(feedID: feedID, key: "")
+        return id.hasPrefix(prefix) ? String(id.dropFirst(prefix.count)) : id
+    }
+
+    static func id(feedID: UUID, key: String) -> String { "\(feedID.uuidString)|\(key)" }
 }
 
 public enum SidebarItem: Hashable, Sendable {

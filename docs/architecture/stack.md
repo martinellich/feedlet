@@ -5,7 +5,7 @@ independent of how the team documents its architecture. The Layers table says wh
 each technical layer: `/use-case-implement` runs the Skill column bottom-up, `/use-case-test` runs the Test skill
 column from the integration layer up, and `/use-case-coverage` searches for the markers in the last table.
 
-**Last updated:** 2026-11-11
+**Last updated:** 2027-01-01
 
 ## Layers
 
@@ -14,6 +14,7 @@ column from the integration layer up, and `/use-case-coverage` searches for the 
 | Migration   | –                                                                | –     | –          | –                                                                     |
 | Persistence | JSON file via `Codable` (`library.json` in the app container)    | –     | –          | `FeedletKit/Sources/FeedletKit/FeedStore.swift` (load/save)       |
 | Client      | `URLSession` (HTTP, conditional GET, feed discovery)             | –     | –          | `FeedletKit/Sources/FeedletKit/FeedFetcher.swift`                 |
+| Client      | CloudKit `CKSyncEngine` (private database), conflict rules in `SyncLedger` | –     | –          | `FeedletKit/Sources/FeedletKit/CloudSync.swift`, `SyncLedger.swift` |
 | Service     | Swift 6, `@Observable` `FeedStore`, `XMLParser` (feeds, OPML)    | –     | –          | `FeedletKit/Sources/FeedletKit/`                                  |
 | API         | –                                                                | –     | –          | –                                                                     |
 | UI          | SwiftUI (macOS 14+, iOS/iPadOS 17+); tests: Swift Testing + ViewInspector, in process | –     | –          | `App/Views/`; tests in `AppTests/`                                    |
@@ -39,7 +40,9 @@ process against the real `FeedStore` (with a temporary library file and a stubbe
 backend mocked. The tests use Swift Testing, like the existing `FeedletKitTests`, and ViewInspector to drive the
 views; a view whose `@State` a test must reach carries ViewInspector's two-line `Inspection` hook (`App/Inspection.swift`).
 They run in the `FeedletTests` target, which compiles the views it needs from `App/` instead of hosting the app, so
-no test touches the Reader's own library. The Feed Publisher is replaced by a `URLProtocol` stub.
+no test touches the Reader's own library.
+The rules of UC-008 are tested in `FeedletKitTests` with several stores and an in-memory iCloud; the CloudKit
+transport itself needs signed-in devices and is tested by hand (`docs/icloud-sync.md`). The Feed Publisher is replaced by a `URLProtocol` stub.
 
 UI tests run on macOS and on an iOS simulator: each platform's layout of a view is tested on its own platform.
 Behaviour that exists on one platform only (the Mac's clipboard prefill) is tested there.
@@ -49,6 +52,7 @@ Behaviour that exists on one platform only (the Mac's clipboard prefill) is test
 | System         | Contract                                                                                   | Location                                              |
 |----------------|--------------------------------------------------------------------------------------------|-------------------------------------------------------|
 | Feed Publisher | Public feed formats: RSS 2.0, RSS 1.0 (RDF), Atom (RFC 4287); HTML `<link rel="alternate">` for discovery | `FeedletKit/Sources/FeedletKit/FeedFetcher.swift` |
+| iCloud         | CloudKit record types `Subscription` and `ArticleState` in the zone `Library`, defined in `CloudSync.swift` | `FeedletKit/Sources/FeedletKit/CloudSync.swift` |
 
 The systems our system calls, by the name the use cases write on their `**Secondary Actors:**` line: the Client
 layer builds an adapter for each one from its contract (OpenAPI or AsyncAPI; `–` while there is none). A secondary

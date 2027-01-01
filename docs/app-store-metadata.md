@@ -10,7 +10,7 @@ Offene Punkte sind mit **TODO** markiert.
 | Bundle ID | `ch.martinelli.feedlet` |
 | SKU | `feedlet` |
 | Plattformen | iOS (iPhone, iPad) und macOS, Universal Purchase |
-| Version | 1.0 |
+| Version | 1.1 |
 | Preis | Gratis, keine In-App-Käufe |
 | Primäre Kategorie | News |
 | Sekundäre Kategorie | Productivity |
@@ -28,7 +28,8 @@ Offene Punkte sind mit **TODO** markiert.
 ## App Privacy (Datenschutzangaben)
 
 **Data Not Collected.** Die App hat keinen Server, kein Konto, keine Analyse und keine Werbung.
-Abos und Artikel werden nur lokal im Container der App gespeichert. Die App ruft nur die Feeds ab,
+Artikel werden nur lokal im Container der App gespeichert. Abos sowie Gelesen- und Markiert-Status werden
+zusätzlich über die private iCloud-Datenbank des Nutzers synchronisiert, auf die wir keinen Zugriff haben. Die App ruft nur die Feeds ab,
 die der Nutzer selbst abonniert.
 
 ## English (primary)
@@ -50,14 +51,15 @@ die der Nutzer selbst abonniert.
 > • Import and export your subscriptions as OPML
 > • Articles render without JavaScript; links open in your browser
 > • iPhone and iPad: pull to refresh, swipe to mark read or star, share sheet
+> • iCloud keeps subscriptions, read and starred state in sync between iPhone, iPad and Mac
 > • Mac: three-pane layout and keyboard shortcuts for everything
 >
-> Your subscriptions and articles stay on your device. Feedlet has no server and collects no data.
+> Your data stays on your devices and in your private iCloud. Feedlet has no server and collects no data.
 
 **Keywords** (max. 100, kommagetrennt, ohne Leerzeichen):
 `rss,atom,feed,reader,news,opml,blog,subscribe,headlines,private,aggregator,newsreader`
 
-**What's New (1.0):** `First release.`
+**What's New (1.1):** `iCloud sync: your subscriptions, read and starred articles are now the same on iPhone, iPad and Mac.`
 
 ## Deutsch
 
@@ -78,14 +80,15 @@ die der Nutzer selbst abonniert.
 > • Abos als OPML importieren und exportieren
 > • Artikel werden ohne JavaScript angezeigt; Links öffnen im Browser
 > • iPhone und iPad: Ziehen zum Aktualisieren, Wischen zum Markieren, Teilen
+> • iCloud hält Abos, Gelesen- und Markiert-Status auf iPhone, iPad und Mac gleich
 > • Mac: Drei-Spalten-Ansicht und Tastaturkürzel für alles
 >
-> Deine Abos und Artikel bleiben auf deinem Gerät. Feedlet hat keinen Server und sammelt keine Daten.
+> Deine Daten bleiben auf deinen Geräten und in deiner privaten iCloud. Feedlet hat keinen Server und sammelt keine Daten.
 
 **Keywords:**
 `rss,atom,feed,reader,news,nachrichten,opml,blog,abonnieren,schlagzeilen,privat,aggregator`
 
-**Neuerungen (1.0):** `Erste Version.`
+**Neuerungen (1.1):** `iCloud-Sync: Abos, gelesene und markierte Artikel sind jetzt auf iPhone, iPad und Mac gleich.`
 
 ## Hinweise für das App Review
 

@@ -42,6 +42,10 @@ struct ContentView: View {
             selectedArticleID = nil
             keptArticleIDs = []
         }
+        // UC-008 A3: the list of a feed unsubscribed on another device gives way to Unread.
+        .onChange(of: store.feeds.map(\.id)) { _, ids in
+            if case .feed(let id) = sidebarSelection, !ids.contains(id) { sidebarSelection = .unread }
+        }
         // UC-004 BR-003: displaying an article marks it as read.
         // UC-005 BR-005: one marked unread while displayed stays unread until displayed anew.
         .onChange(of: selectedArticleID) { _, id in

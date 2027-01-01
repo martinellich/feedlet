@@ -44,3 +44,4 @@ A single item of a feed, with the Reader's read and starred state.
 - Removing a FEED removes all of its ARTICLE rows, starred ones included (UC-002 BR-001).
 - A read, unstarred ARTICLE first fetched more than 30 days ago is removed once it no longer appears in its feed (UC-003 BR-008).
 - The library is stored as one JSON document in the app's sandbox container; the model above describes its logical structure.
+- Subscriptions and the read and starred states are synchronized through the Reader's private iCloud database (UC-008). `FEED.id` and `ARTICLE.id` are local to a device; the synchronized states are named by the feed address and the article's identity within its feed (UC-008 BR-003).

@@ -8,6 +8,11 @@
 		<key>NSAllowsArbitraryLoads</key>
 		<true/>
 	</dict>
+	<!-- UC-008: iCloud tells the app about changes from other devices with silent notifications (iOS only). -->
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+	</array>
 	<!-- UC-006 BR-001, UC-007: macOS and iOS know no type for .opml files and give them a dynamic type that is
 	     only data, so a file picker filtered on XML cannot select them. Declaring the type makes .opml files XML. -->
 	<key>UTImportedTypeDeclarations</key>

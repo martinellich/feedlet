@@ -31,6 +31,7 @@ hide <<Approved>> stereotype
 actor "Reader" as reader <<primary>>
 actor "Scheduler" as scheduler <<primary>>
 actor "Feed Publisher" as publisher <<secondary>>
+actor "iCloud" as icloud <<secondary>>
 
 rectangle "Feedlet" {
     usecase "UC-001\nSubscribe to Feed" as UC001 <<Done>>
@@ -40,6 +41,7 @@ rectangle "Feedlet" {
     usecase "UC-005\nTrack Read and Starred Articles" as UC005 <<Done>>
     usecase "UC-006\nImport Subscriptions" as UC006 <<Done>>
     usecase "UC-007\nExport Subscriptions" as UC007 <<Done>>
+    usecase "UC-008\nSynchronize Library" as UC008 <<Draft>>
 }
 
 reader --> UC001
@@ -49,10 +51,12 @@ reader --> UC004
 reader --> UC005
 reader --> UC006
 reader --> UC007
+reader --> UC008
 scheduler --> UC003
 
 UC001 --> publisher
 UC003 --> publisher
+UC008 --> icloud
 
 legend right
     |= Color |= Meaning |
